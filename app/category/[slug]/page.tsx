@@ -5,6 +5,12 @@ import { fetchProducts, fetchCategories, getProductSlug } from '@/lib/api';
 import { CATEGORY_CONFIGS, CategorySeoConfig } from '@/lib/categoryData';
 import CategoryClientPage from './CategoryClientPage';
 
+export const revalidate = 600;
+
+export async function generateStaticParams() {
+  return Object.keys(CATEGORY_CONFIGS).map(slug => ({ slug }));
+}
+
 interface Props {
   params: Promise<{ slug: string }>;
 }

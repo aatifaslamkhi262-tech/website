@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { fetchCategories, fetchProducts, getProductSlug } from '@/lib/api';
 import ProductsClientPage from './ProductsClientPage';
 
-export const revalidate = 120;
+export const revalidate = 600;
 
 export const metadata: Metadata = {
   title: 'All Gaming Consoles, PS5 Games & Accessories Catalog',

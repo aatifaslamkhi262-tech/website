@@ -12,7 +12,7 @@ let globalCatalogCache: {
   categories: Category[];
 } | null = null;
 
-const CACHE_TTL_MS = 5 * 60 * 1000; // 5 Minutes fresh TTL
+const CACHE_TTL_MS = 10 * 60 * 1000; // 10 Minutes fresh TTL (minimizes background revalidations & Vercel CPU)
 const STALE_TTL_MS = 24 * 60 * 60 * 1000; // 24 Hours stale-while-revalidate window for instant mobile boot
 
 function persistCatalogToLocalStorage(cacheObj: { timestamp: number; products: Product[]; categories: Category[] }) {
@@ -127,12 +127,41 @@ export async function fetchCategories(): Promise<Category[]> {
     return globalCatalogCache.categories;
   }
 
+  // 1. Check browser localStorage cache first
+  if (typeof window !== 'undefined') {
+    try {
+      const cached = localStorage.getItem('pgs_catalog_cache_v3');
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed && Array.isArray(parsed.categories) && parsed.categories.length > 0) {
+          if (globalCatalogCache) {
+            globalCatalogCache.categories = parsed.categories;
+          }
+          return parsed.categories;
+        }
+      }
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  // 2. Check Upstash Redis before hitting IMS API to save IMS Vercel CPU
+  const redisCats = await redisGet<Category[]>('pgs:categories:v1');
+  if (redisCats && Array.isArray(redisCats) && redisCats.length > 0) {
+    if (globalCatalogCache) {
+      globalCatalogCache.categories = redisCats;
+      persistCatalogToLocalStorage(globalCatalogCache);
+    }
+    return redisCats;
+  }
+
+  // 3. Fallback to IMS Categories API only on Redis miss
   try {
     const res = await fetch(`${API_BASE_URL}/api/public/categories`, {
       headers: {
         'Accept': 'application/json',
       },
-      next: { revalidate: 300 }
+      next: { revalidate: 900 }
     });
 
     if (!res.ok) {
@@ -149,7 +178,9 @@ export async function fetchCategories(): Promise<Category[]> {
 
       if (globalCatalogCache) {
         globalCatalogCache.categories = cleanCategories;
+        persistCatalogToLocalStorage(globalCatalogCache);
       }
+      redisSet('pgs:categories:v1', cleanCategories, 1800).catch(() => {});
       return cleanCategories;
     }
     return [];
@@ -167,7 +198,7 @@ async function fetchFromImsCatalog(): Promise<Product[]> {
       headers: {
         'Accept': 'application/json',
       },
-      next: { revalidate: 120 }
+      next: { revalidate: 600 }
     }).then(res => (res.ok ? res.json() : null)).catch(() => null);
 
   const firstPageRes = await fetchPage(1);
@@ -222,7 +253,7 @@ async function fetchFromImsCatalog(): Promise<Product[]> {
     return (b.warehouseStock || 0) - (a.warehouseStock || 0);
   });
 
-  // Populate Upstash Redis RAM Cache (900s TTL; invalidated on checkout)
+  // Populate Upstash Redis RAM Cache (900s / 15-min TTL; immediately cleared on checkout)
   redisSet('pgs:catalog:v1', filteredProducts, 900).catch(() => {});
 
   return filteredProducts;
@@ -235,43 +266,21 @@ async function refreshCatalogFromNetwork(): Promise<Product[]> {
 
   warmingPromise = (async () => {
     try {
-      // Hedged parallel race: Try Upstash Redis first; if Redis misses (null) or takes > 150ms,
-      // launch the IMS CDN catalog request in parallel so a Redis miss never adds 800ms of sequential lag.
-      let imsStarted = false;
-      let imsPromiseRef: Promise<Product[]> | null = null;
-      const startIms = () => {
-        if (!imsStarted) {
-          imsStarted = true;
-          imsPromiseRef = fetchFromImsCatalog();
-        }
-        return imsPromiseRef!;
-      };
+      // Strict Redis-First: Check Upstash Redis first so we do NOT trigger IMS Vercel Serverless CPU unless Redis is actually empty!
+      const redisCatalog = await redisGet<Product[]>('pgs:catalog:v1');
+      if (redisCatalog && Array.isArray(redisCatalog) && redisCatalog.length > 0) {
+        preindexProducts(redisCatalog);
+        globalCatalogCache = {
+          timestamp: Date.now(),
+          products: redisCatalog,
+          categories: globalCatalogCache?.categories || [],
+        };
+        persistCatalogToLocalStorage(globalCatalogCache);
+        return redisCatalog;
+      }
 
-      const hedgeTimer = setTimeout(startIms, 150);
-
-      const redisTry = redisGet<Product[]>('pgs:catalog:v1').then(res => {
-        if (res && Array.isArray(res) && res.length > 0) {
-          clearTimeout(hedgeTimer);
-          return res;
-        }
-        throw new Error('Redis cache miss');
-      });
-
-      const imsTry = new Promise<Product[]>((resolve, reject) => {
-        redisTry.catch(() => {
-          clearTimeout(hedgeTimer);
-          startIms().then(resolve).catch(reject);
-        });
-        setTimeout(() => {
-          if (imsPromiseRef) {
-            imsPromiseRef.then(resolve).catch(reject);
-          }
-        }, 155);
-      });
-
-      const freshProducts = await Promise.any([redisTry, imsTry]);
-      clearTimeout(hedgeTimer);
-
+      // Only hit IMS API when Upstash Redis is a cache miss (null)
+      const freshProducts = await fetchFromImsCatalog();
       if (freshProducts && freshProducts.length > 0) {
         preindexProducts(freshProducts);
         globalCatalogCache = {
@@ -438,7 +447,7 @@ export async function fetchProducts(params: ProductQueryParams = {}): Promise<Pr
       headers: {
         'Accept': 'application/json',
       },
-      next: { revalidate: 120 }
+      next: { revalidate: 600 }
     });
 
     if (!res.ok) {

@@ -4,6 +4,8 @@ import { notFound } from 'next/navigation';
 import { fetchProductBySlug, fetchProducts, getProductSlug, getProductEffectivePrice, isPriceOnCall } from '@/lib/api';
 import ProductDetailClientPage from './ProductDetailClientPage';
 
+export const revalidate = 600;
+
 interface Props {
   params: Promise<{ slug: string }>;
 }

@@ -10,7 +10,7 @@ export async function redisGet<T = any>(key: string): Promise<T | null> {
     const fetchCachingOptions: RequestInit =
       typeof window !== 'undefined'
         ? { cache: 'no-store' }
-        : { next: { revalidate: 60 } };
+        : { next: { revalidate: 600 } };
 
     const res = await fetch(REDIS_URL, {
       method: 'POST',
@@ -52,7 +52,7 @@ export async function redisSet(key: string, value: any, ttlSeconds: number = 45)
     const serverSafeOptions: RequestInit =
       typeof window !== 'undefined'
         ? fetchCachingOptions
-        : { next: { revalidate: 60 } };
+        : { next: { revalidate: 600 } };
 
     const res = await fetch(REDIS_URL, {
       method: 'POST',

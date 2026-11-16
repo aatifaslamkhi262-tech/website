@@ -4,7 +4,7 @@ import { fetchCategories, fetchProducts, getProductSlug } from '@/lib/api';
 import { Product } from '@/lib/types';
 import HomeClientPage from './HomeClientPage';
 
-export const revalidate = 120;
+export const revalidate = 600;
 
 export const metadata: Metadata = {
   title: 'PGS Game Shop | PS5 Price in Pakistan & Gaming Consoles Store',
