@@ -45,8 +45,10 @@ export default function AboutPage() {
             </p>
           </div>
           <img
-            src="/logo.png"
+            src="/logo.webp"
             alt="PGS Game Shop Karachi"
+            width={144}
+            height={144}
             className="h-28 sm:h-36 w-auto object-contain shrink-0 drop-shadow-md"
           />
         </div>

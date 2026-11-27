@@ -132,7 +132,7 @@ export const Footer: React.FC = () => {
           <div className="md:col-span-2 space-y-4">
             <Link href="/" className="flex items-center gap-3 group">
               <Image
-                src="/logo.png"
+                src="/logo.webp"
                 alt="PGS Game Shop Karachi"
                 width={56}
                 height={56}

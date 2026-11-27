@@ -31,7 +31,7 @@ const CATEGORY_ITEMS: CategoryCardItem[] = [
     badgeBg: 'bg-blue-500/20 text-blue-300 border-blue-400/30',
     gradientBg: 'from-slate-950 via-slate-900 to-blue-950/80',
     borderColor: 'border-blue-500/30 hover:border-blue-400/80',
-    imageSrc: '/images/category_consoles.jpg',
+    imageSrc: '/images/category_consoles.webp',
     link: '/category/consoles',
   },
   {
@@ -44,7 +44,7 @@ const CATEGORY_ITEMS: CategoryCardItem[] = [
     badgeBg: 'bg-amber-500/20 text-amber-300 border-amber-400/30',
     gradientBg: 'from-slate-950 via-slate-900 to-indigo-950/80',
     borderColor: 'border-indigo-500/30 hover:border-indigo-400/80',
-    imageSrc: '/images/category_games.jpg',
+    imageSrc: '/images/category_games.webp',
     link: '/category/games',
   },
   {
@@ -57,7 +57,7 @@ const CATEGORY_ITEMS: CategoryCardItem[] = [
     badgeBg: 'bg-blue-500/20 text-blue-300 border-blue-400/30',
     gradientBg: 'from-slate-950 via-slate-900 to-blue-900/80',
     borderColor: 'border-blue-500/30 hover:border-blue-400/80',
-    imageSrc: '/images/category_controllers.jpg',
+    imageSrc: '/images/category_controllers.webp',
     link: '/category/controllers',
   },
   {
@@ -70,7 +70,7 @@ const CATEGORY_ITEMS: CategoryCardItem[] = [
     badgeBg: 'bg-teal-500/20 text-teal-300 border-teal-400/30',
     gradientBg: 'from-slate-950 via-slate-900 to-slate-800',
     borderColor: 'border-slate-700 hover:border-blue-400/80',
-    imageSrc: '/images/category_accessories.jpg',
+    imageSrc: '/images/category_accessories.webp',
     link: '/category/accessories',
   },
   {
@@ -83,7 +83,7 @@ const CATEGORY_ITEMS: CategoryCardItem[] = [
     badgeBg: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30',
     gradientBg: 'from-slate-950 via-slate-900 to-emerald-950/80',
     borderColor: 'border-emerald-500/30 hover:border-emerald-400/80',
-    imageSrc: '/images/category_giftcards.jpg',
+    imageSrc: '/images/category_giftcards.webp',
     link: '/category/gift-cards',
   },
 ];
@@ -179,7 +179,7 @@ export const VisualCategoryShowcase: React.FC<VisualCategoryShowcaseProps> = ({
                 if (onCategoryClick) {
                   onCategoryClick(item.categoryId);
                 } else {
-                  window.location.href = item.link;
+                  router.push(item.link);
                 }
               }}
               className={`group relative rounded-2xl overflow-hidden cursor-pointer transition-all duration-300 bg-gradient-to-br ${item.gradientBg} border ${

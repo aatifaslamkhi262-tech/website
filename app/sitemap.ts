@@ -1,5 +1,6 @@
 import { MetadataRoute } from 'next';
-import { fetchProducts, getProductSlug } from '@/lib/api';
+import { getServerCatalog } from '@/lib/serverCatalog';
+import { getProductSlug } from '@/lib/productUtils';
 
 export const revalidate = 3600;
 
@@ -64,8 +65,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   try {
-    const productsRes = await fetchProducts({ limit: 1000 });
-    const productRoutes: MetadataRoute.Sitemap = (productsRes.data || []).map((product) => {
+    const products = await getServerCatalog();
+    const productRoutes: MetadataRoute.Sitemap = products.map((product) => {
       const updatedDate = (product as any).updatedAt || (product as any).createdAt;
       return {
         url: `${baseUrl}/products/${getProductSlug(product)}`,

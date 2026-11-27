@@ -4,7 +4,7 @@ import React, { useState, memo } from 'react';
 import Link from 'next/link';
 import { Product, ProductCondition } from '@/lib/types';
 import { useCart } from '@/context/CartContext';
-import { getProductEffectivePrice, isPriceOnCall, getProductSlug } from '@/lib/api';
+import { getProductEffectivePrice, isPriceOnCall, getProductSlug, optimizeCloudinaryUrl } from '@/lib/api';
 import { ShoppingBag, Eye, Check, X, Gamepad2, PhoneCall, Tag, Sparkles, Plus, Minus } from 'lucide-react';
 
 const cardPkrFormatter = new Intl.NumberFormat('en-PK', {
@@ -32,9 +32,7 @@ export const ProductCard: React.FC<ProductCardProps> = memo(({ product, onQuickV
     ? (product.images.find(img => img.isPrimary)?.url || product.images[0]?.url || '')
     : '';
 
-  const primaryImg = rawImg.includes('res.cloudinary.com') && rawImg.includes('/upload/') && !rawImg.includes('/upload/f_auto')
-    ? rawImg.replace('/upload/', '/upload/f_auto,q_auto:good,w_400/')
-    : rawImg;
+  const primaryImg = optimizeCloudinaryUrl(rawImg, 400);
 
   const [hasImageError, setHasImageError] = useState<boolean>(false);
 
@@ -90,7 +88,7 @@ export const ProductCard: React.FC<ProductCardProps> = memo(({ product, onQuickV
     e.stopPropagation();
     const productUrl = typeof window !== 'undefined' && window.location.origin
       ? `${window.location.origin}/products/${getProductSlug(product)}`
-      : `https://pgsgameshop.online/products/${getProductSlug(product)}`;
+      : `https://www.pgsgameshop.online/products/${getProductSlug(product)}`;
     const msg = `Hi PGS Game Shop, I want to inquire about price and availability for *${product.name}* (SKU: ${product.sku}).\n\n${productUrl}`;
     window.open(`https://wa.me/923320329000?text=${encodeURIComponent(msg)}`, '_blank');
   };

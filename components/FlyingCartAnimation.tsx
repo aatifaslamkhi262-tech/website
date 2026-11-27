@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Product } from '@/lib/types';
+import { optimizeCloudinaryUrl } from '@/lib/api';
 import { playAddToCartSound } from '@/lib/soundEffects';
 
 export interface FlyingItem {
@@ -53,9 +54,10 @@ export const FlyingCartAnimationContainer: React.FC = () => {
       }
 
       // 3. Extract primary image URL or fallback
-      const primaryImg = product.images && product.images.length > 0
+      const rawImg = product.images && product.images.length > 0
         ? (product.images.find(i => i.isPrimary)?.url || product.images[0]?.url || '')
         : '';
+      const primaryImg = optimizeCloudinaryUrl(rawImg, 128);
 
       const newItem: FlyingItem = {
         id: `${product._id}-${Date.now()}-${Math.random()}`,

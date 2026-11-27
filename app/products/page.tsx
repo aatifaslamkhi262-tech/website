@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Metadata } from 'next';
-import { fetchCategories, fetchProducts, getProductSlug } from '@/lib/api';
+import { getServerCategories, getServerCatalog } from '@/lib/serverCatalog';
+import { getProductSlug, toSlimCatalogProduct } from '@/lib/productUtils';
 import ProductsClientPage from './ProductsClientPage';
 
 export const revalidate = 600;
@@ -21,14 +22,14 @@ export const metadata: Metadata = {
 };
 
 export default async function CatalogPage() {
-  const [categories, fullCatalogRes] = await Promise.all([
-    fetchCategories(),
-    fetchProducts({ page: 1, limit: 1000, sortBy: 'latest' }),
+  const [categories, fullCatalog] = await Promise.all([
+    getServerCategories(),
+    getServerCatalog(),
   ]);
 
-  const allProducts = fullCatalogRes.success && fullCatalogRes.data ? fullCatalogRes.data : [];
-  const initialPageProducts = allProducts.slice(0, 24);
-  const total = allProducts.length;
+  const slimCatalog = fullCatalog.map(toSlimCatalogProduct);
+  const initialPageProducts = slimCatalog.slice(0, 24);
+  const total = slimCatalog.length;
   const initialPagination = {
     total,
     page: 1,
@@ -41,7 +42,7 @@ export default async function CatalogPage() {
     '@type': 'ItemList',
     name: 'PGS Game Shop Complete Gaming Catalog',
     numberOfItems: total,
-    itemListElement: allProducts.slice(0, 50).map((product, index) => ({
+    itemListElement: slimCatalog.slice(0, 50).map((product, index) => ({
       '@type': 'ListItem',
       position: index + 1,
       name: product.name,
@@ -59,7 +60,7 @@ export default async function CatalogPage() {
         initialCategories={categories}
         initialProducts={initialPageProducts}
         initialPagination={initialPagination}
-        allCatalogProducts={allProducts}
+        allCatalogProducts={slimCatalog}
       />
     </>
   );

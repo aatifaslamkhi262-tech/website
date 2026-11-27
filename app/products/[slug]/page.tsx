@@ -1,7 +1,8 @@
 import React from 'react';
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { fetchProductBySlug, fetchProducts, getProductSlug, getProductEffectivePrice, isPriceOnCall } from '@/lib/api';
+import { getServerProductBySlug, getServerProducts } from '@/lib/serverCatalog';
+import { getProductSlug, getProductEffectivePrice, isPriceOnCall } from '@/lib/productUtils';
 import ProductDetailClientPage from './ProductDetailClientPage';
 
 export const revalidate = 600;
@@ -12,7 +13,7 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const resolvedParams = await params;
-  const product = await fetchProductBySlug(resolvedParams.slug);
+  const product = await getServerProductBySlug(resolvedParams.slug);
 
   if (!product) {
     return {
@@ -70,7 +71,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProductDetailPage({ params }: Props) {
   const resolvedParams = await params;
-  const product = await fetchProductBySlug(resolvedParams.slug);
+  const product = await getServerProductBySlug(resolvedParams.slug);
 
   if (!product) {
     notFound();
@@ -78,7 +79,7 @@ export default async function ProductDetailPage({ params }: Props) {
 
   // Fetch related products from same category or general catalog
   const categoryId = typeof product.category === 'object' && product.category !== null ? product.category._id : (product.category || '');
-  const relatedRes = await fetchProducts({ category: categoryId, limit: 12 });
+  const relatedRes = await getServerProducts({ category: categoryId, limit: 12 });
   const categoryProducts = (relatedRes.success && relatedRes.data) ? relatedRes.data : [];
   const relatedProducts = categoryProducts.filter(p => p._id !== product._id).slice(0, 4);
 
@@ -86,7 +87,7 @@ export default async function ProductDetailPage({ params }: Props) {
   const rawImages = (product.images || []).map(img => img.url).filter(Boolean);
   const productImages = rawImages.length > 0
     ? rawImages.map(img => (img.startsWith('http') ? img : `https://www.pgsgameshop.online${img.startsWith('/') ? '' : '/'}${img}`))
-    : ['https://www.pgsgameshop.online/logo2.png'];
+    : ['https://www.pgsgameshop.online/og-image.jpg'];
   const canonicalUrl = `https://www.pgsgameshop.online/products/${getProductSlug(product)}`;
 
   const productJsonLd = {

@@ -37,7 +37,7 @@ export const metadata: Metadata = {
     type: 'website',
     images: [
       {
-        url: 'https://www.pgsgameshop.online/logo2.png',
+        url: 'https://www.pgsgameshop.online/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'PGS Game Shop Pakistan - PS5 & Gaming Store',
@@ -48,7 +48,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'PGS Game Shop | PS5 Price in Pakistan & Gaming Store',
     description: 'Buy PlayStation 5, Xbox Series X, original games & gear with warranty across Pakistan.',
-    images: ['https://www.pgsgameshop.online/logo2.png'],
+    images: ['https://www.pgsgameshop.online/og-image.jpg'],
   },
   robots: {
     index: true,
@@ -67,7 +67,7 @@ const storeJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'VideoGameStore',
   name: 'PGS Game Shop',
-  image: 'https://www.pgsgameshop.online/logo2.png',
+  image: 'https://www.pgsgameshop.online/og-image.jpg',
   url: 'https://www.pgsgameshop.online',
   telephone: '+92-312-2319157',
   priceRange: 'PKR',
@@ -106,7 +106,6 @@ export default function RootLayout({
   return (
     <html lang="en" className={`h-full bg-slate-50 ${plusJakartaSans.className}`}>
       <head>
-        <link rel="preconnect" href="https://pgs-ims.vercel.app" crossOrigin="anonymous" />
         <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="anonymous" />
         <script
           type="application/ld+json"

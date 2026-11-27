@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { Product, ProductCondition } from '@/lib/types';
 import { useCart } from '@/context/CartContext';
-import { getProductEffectivePrice, isPriceOnCall } from '@/lib/api';
+import { getProductEffectivePrice, isPriceOnCall, optimizeCloudinaryUrl } from '@/lib/api';
 import { X, CheckCircle2, XCircle, ShoppingBag, Gamepad2, Tag, PhoneCall, Sparkles, Check } from 'lucide-react';
 
 interface ProductDetailModalProps {
@@ -157,8 +157,9 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({ product,
               {/* Product Image OR Clean Minimal Frame */}
               {showImage ? (
                 <img
-                  src={currentImage}
+                  src={optimizeCloudinaryUrl(currentImage, 700)}
                   alt={activeProduct.name}
+                  decoding="async"
                   onError={() => setHasImgError(true)}
                   className="max-h-full max-w-full object-contain p-2"
                 />
@@ -188,7 +189,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({ product,
                       currentImage === img.url ? 'border-[#0070D1] shadow-2xs' : 'border-slate-200 opacity-60 hover:opacity-100'
                     }`}
                   >
-                    <img src={img.url} alt="" className="w-full h-full object-contain" />
+                    <img src={optimizeCloudinaryUrl(img.url, 128)} alt="" loading="lazy" decoding="async" className="w-full h-full object-contain" />
                   </button>
                 ))}
               </div>

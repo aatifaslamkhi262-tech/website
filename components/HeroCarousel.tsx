@@ -2,154 +2,24 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
-import { ChevronLeft, ChevronRight, Sparkles, ArrowRight, Flame } from 'lucide-react';
-
-// Target: November 19, 2026 at 00:00:00 PKT (+05:00)
-const TARGET_RELEASE_DATE = new Date('2026-11-19T00:00:00+05:00').getTime();
-
-interface TimeLeft {
-  days: string;
-  hours: string;
-  minutes: string;
-  seconds: string;
-}
-
-function calculateTimeLeft(): TimeLeft {
-  const diff = Math.max(0, TARGET_RELEASE_DATE - Date.now());
-
-  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-  const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-  const minutes = Math.floor((diff / 1000 / 60) % 60);
-  const seconds = Math.floor((diff / 1000) % 60);
-
-  return {
-    days: String(days),
-    hours: String(hours),
-    minutes: String(minutes),
-    seconds: String(seconds),
-  };
-}
-
-function useGtaCountdown() {
-  const [timeLeft, setTimeLeft] = useState<TimeLeft>({
-    days: '7',
-    hours: '4',
-    minutes: '50',
-    seconds: '0',
-  });
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-    setTimeLeft(calculateTimeLeft());
-
-    const interval = setInterval(() => {
-      setTimeLeft(calculateTimeLeft());
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, []);
-
-  return { timeLeft, mounted };
-}
-
-// Isolated Mobile Countdown Sub-Component (prevents parent HeroCarousel & Image re-renders every second)
-const MobileCountdownBoxes: React.FC = () => {
-  const { timeLeft, mounted } = useGtaCountdown();
-
-  return (
-    <div className="sm:hidden flex items-center gap-1.5 mb-2.5 z-20">
-      {[
-        { val: mounted ? timeLeft.days : '7', label: 'DAY' },
-        { val: mounted ? timeLeft.hours : '4', label: 'HOUR' },
-        { val: mounted ? timeLeft.minutes : '50', label: 'MIN' },
-      ].map((box) => (
-        <div
-          key={box.label}
-          className="w-[40px] rounded-lg bg-slate-900/95 border border-white/15 shadow-md overflow-hidden flex flex-col items-center"
-        >
-          <div className="w-full h-1 bg-rose-500/80" />
-          <div className="h-4.5 flex items-center justify-center overflow-hidden pt-0.5">
-            <span
-              key={box.val}
-              className="animate-slide-up-tick text-[11px] font-extrabold text-white tabular-nums leading-none block"
-            >
-              {box.val}
-            </span>
-          </div>
-          <span className="text-[7px] font-bold text-slate-400 uppercase tracking-wider pb-0.5 leading-none">
-            {box.label}
-          </span>
-        </div>
-      ))}
-
-      <div className="h-[34px] px-2 rounded-lg bg-slate-900/80 border border-white/10 flex items-center justify-center overflow-hidden">
-        <span
-          key={mounted ? timeLeft.seconds : '0'}
-          className="animate-slide-up-tick text-[11px] font-extrabold text-rose-400 tabular-nums leading-none block"
-        >
-          {mounted ? `${timeLeft.seconds}s` : '0s'}
-        </span>
-      </div>
-    </div>
-  );
-};
-
-// Isolated Desktop Countdown Sub-Component (prevents parent HeroCarousel & Image re-renders every second)
-const DesktopCountdownPill: React.FC = () => {
-  const { timeLeft, mounted } = useGtaCountdown();
-  const pad2 = (val: string) => val.padStart(2, '0');
-
-  return (
-    <div className="hidden sm:flex items-center gap-1.5 bg-slate-950/85 border border-white/15 px-3.5 py-2 rounded-xl shadow-md">
-      {[
-        { val: mounted ? pad2(timeLeft.days) : '07', unit: 'D' },
-        { val: mounted ? pad2(timeLeft.hours) : '04', unit: 'H' },
-        { val: mounted ? pad2(timeLeft.minutes) : '50', unit: 'M' },
-        { val: mounted ? pad2(timeLeft.seconds) : '00', unit: 'S' },
-      ].map((item, i) => (
-        <React.Fragment key={item.unit}>
-          <div className="flex items-baseline gap-0.5">
-            <span className="text-sm md:text-base font-extrabold text-white tabular-nums tracking-tight">
-              {item.val}
-            </span>
-            <span className="text-[10px] font-bold text-rose-400">
-              {item.unit}
-            </span>
-          </div>
-          {i < 3 && <span className="text-slate-600 font-bold text-xs mx-0.5">:</span>}
-        </React.Fragment>
-      ))}
-    </div>
-  );
-};
+import { ChevronLeft, ChevronRight, Sparkles, ArrowRight } from 'lucide-react';
 
 interface Slide {
   id: number;
   image: string;
+  mobileImage?: string;
   badge: string;
   title: string;
   subtitle: string;
   ctaText: string;
   link: string;
-  isCountdownSlide?: boolean;
 }
 
 const SLIDES: Slide[] = [
   {
     id: 0,
-    image: '/images/gta6_banner.jpg',
-    badge: 'GTA VI • 19 NOV',
-    title: 'Get Ready for Vice City',
-    subtitle: 'Special launch markdowns live on PS5 Slim, PS5 Pro & DualSense gear.',
-    ctaText: 'Shop Launch Deals',
-    link: '/category/consoles',
-    isCountdownSlide: true,
-  },
-  {
-    id: 1,
-    image: '/images/hero1.jpg',
+    image: '/images/hero1.webp',
+    mobileImage: '/images/hero1-mobile.webp',
     badge: 'Official Gaming Store',
     title: 'PlayStation 5 & Xbox Series X Consoles',
     subtitle: 'Next-Gen 4K gaming consoles with official warranty, verified serial numbers, and 24-hour nationwide delivery.',
@@ -157,8 +27,8 @@ const SLIDES: Slide[] = [
     link: '/category/consoles',
   },
   {
-    id: 2,
-    image: '/images/hero2.jpg',
+    id: 1,
+    image: '/images/hero2.webp',
     badge: 'Pre-Owned & Sealed Game CDs',
     title: 'PS5 & PS4 Game Disc Collection',
     subtitle: 'Tested, sanitized, and guaranteed authentic gaming CDs. Trade-in options and instant delivery across Pakistan.',
@@ -166,8 +36,8 @@ const SLIDES: Slide[] = [
     link: '/category/games',
   },
   {
-    id: 3,
-    image: '/images/hero3.jpg',
+    id: 2,
+    image: '/images/hero3.webp',
     badge: 'Official Sony & Gaming Gear',
     title: 'DualSense Controllers & Accessories',
     subtitle: 'Elevate your gaming with original wireless controllers, PULSE 3D headsets, faceplates, and digital cards.',
@@ -182,6 +52,7 @@ interface HeroCarouselProps {
 
 export const HeroCarousel: React.FC<HeroCarouselProps> = () => {
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [preloadSecondary, setPreloadSecondary] = useState(false);
 
   // Auto-play carousel every 8 seconds
   useEffect(() => {
@@ -191,18 +62,23 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = () => {
     return () => clearInterval(timer);
   }, []);
 
-  const nextSlide = () => setCurrentSlide((currentSlide + 1) % SLIDES.length);
-  const prevSlide = () => setCurrentSlide((currentSlide - 1 + SLIDES.length) % SLIDES.length);
+  // Preload secondary slides after initial LCP finishes so slide transitions have zero blank flash
+  useEffect(() => {
+    const t = setTimeout(() => setPreloadSecondary(true), 1500);
+    return () => clearTimeout(t);
+  }, []);
+
+  const nextSlide = () => setCurrentSlide(prev => (prev + 1) % SLIDES.length);
+  const prevSlide = () => setCurrentSlide(prev => (prev - 1 + SLIDES.length) % SLIDES.length);
 
   return (
     <div className="relative w-full rounded-3xl overflow-hidden shadow-lg border border-slate-200/80 mb-6 bg-slate-900 group">
-      
       {/* Aspect Ratio Container */}
       <div className="relative aspect-[16/9] sm:aspect-[20/9] lg:aspect-[22/9] min-h-[215px] sm:min-h-[340px]">
         {SLIDES.map((slide, idx) => {
           const isActive = idx === currentSlide;
-          // Only render Image for slide 0 or the currently active slide so hidden slides don't compete for initial network bandwidth
-          if (idx !== 0 && !isActive) return null;
+          // Slide 0 renders in initial SSR HTML for instant LCP; secondary slides mount after idle or when active
+          if (idx !== 0 && !isActive && !preloadSecondary) return null;
 
           return (
             <div
@@ -213,36 +89,42 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = () => {
                 isActive ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
               }`}
             >
-              {/* Background Image with Priority LCP Loading on Slide 0 */}
-              <Image
-                src={slide.image}
-                alt={slide.title}
-                fill
-                priority={idx === 0}
-                fetchPriority={idx === 0 ? 'high' : 'auto'}
-                sizes="(max-width: 640px) 94vw, (max-width: 1024px) 92vw, 1280px"
-                quality={75}
-                className={`w-full h-full object-cover ${
-                  slide.isCountdownSlide ? 'object-[78%_center] sm:object-[70%_center]' : 'object-right sm:object-center'
-                }`}
-              />
+              {/* Pre-optimized WebP Background Image (0ms VPS CPU transcoding, instant LCP on Slide 0) */}
+              {slide.mobileImage ? (
+                <picture className="block w-full h-full">
+                  <source
+                    media="(max-width: 640px)"
+                    srcSet={slide.mobileImage}
+                    type="image/webp"
+                  />
+                  <img
+                    src={slide.image}
+                    alt={slide.title}
+                    width={1280}
+                    height={714}
+                    loading="eager"
+                    decoding="sync"
+                    fetchPriority="high"
+                    className="w-full h-full object-cover object-right sm:object-center"
+                  />
+                </picture>
+              ) : (
+                <img
+                  src={slide.image}
+                  alt={slide.title}
+                  width={1280}
+                  height={714}
+                  loading={isActive ? 'eager' : 'lazy'}
+                  decoding="async"
+                  className="w-full h-full object-cover object-right sm:object-center"
+                />
+              )}
 
               {/* Gradient Overlay for Crisp Text Contrast */}
               <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/70 to-transparent p-4 sm:p-8 md:p-10 flex flex-col justify-center max-w-2xl">
-                
                 {/* Badge */}
-                <div
-                  className={`inline-flex items-center gap-1.5 ${
-                    slide.isCountdownSlide
-                      ? 'bg-rose-500/20 text-rose-200 border-rose-400/30'
-                      : 'bg-blue-500/20 text-blue-300 border-blue-500/30'
-                  } text-[9px] sm:text-xs font-bold px-2.5 py-0.5 rounded-full border mb-1 sm:mb-2 w-fit`}
-                >
-                  {slide.isCountdownSlide ? (
-                    <Flame className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-rose-400 fill-rose-400" />
-                  ) : (
-                    <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                  )}
+                <div className="inline-flex items-center gap-1.5 bg-blue-500/20 text-blue-300 border-blue-500/30 text-[9px] sm:text-xs font-bold px-2.5 py-0.5 rounded-full border mb-1 sm:mb-2 w-fit">
+                  <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                   <span>{slide.badge}</span>
                 </div>
 
@@ -256,10 +138,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = () => {
                   {slide.subtitle}
                 </p>
 
-                {/* MOBILE ONLY: 3 Calendar Boxes (DAY | HOUR | MIN) + Rolling Seconds on Slide #1 */}
-                {slide.isCountdownSlide && <MobileCountdownBoxes />}
-
-                {/* CTA Row (with Desktop Countdown on Slide #1) */}
+                {/* CTA Row */}
                 <div className="flex flex-wrap items-center gap-3 z-20">
                   <Link
                     href={slide.link}
@@ -274,18 +153,14 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = () => {
                     <span>{slide.ctaText}</span>
                     <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   </Link>
-
-                  {/* Desktop Countdown Pill on Slide #1 */}
-                  {slide.isCountdownSlide && <DesktopCountdownPill />}
                 </div>
-
               </div>
             </div>
           );
         })}
       </div>
 
-      {/* Navigation Arrows (Desktop & Tablet only so they never overlap mobile calendar timer) */}
+      {/* Navigation Arrows (Desktop & Tablet) */}
       <button
         onClick={prevSlide}
         type="button"
@@ -306,7 +181,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = () => {
         <ChevronRight className="w-5 h-5" />
       </button>
 
-      {/* Carousel Dot Indicators (24x24px accessible touch target with sleek inner pill) */}
+      {/* Carousel Dot Indicators */}
       <div className="absolute bottom-1.5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1">
         {SLIDES.map((_, idx) => (
           <button
@@ -324,7 +199,6 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = () => {
           </button>
         ))}
       </div>
-
     </div>
   );
 };

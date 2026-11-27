@@ -4,6 +4,7 @@ import React from 'react';
 import { useCart } from '@/context/CartContext';
 import { X, Trash2, ShoppingBag, ArrowRight, ArrowLeft, ShieldCheck, Truck, Gamepad2 } from 'lucide-react';
 import { Product } from '@/lib/types';
+import { optimizeCloudinaryUrl } from '@/lib/api';
 
 interface CartDrawerProps {
   onProceedToCheckout: () => void;
@@ -11,9 +12,10 @@ interface CartDrawerProps {
 
 const CartItemImage: React.FC<{ product: Product }> = ({ product }) => {
   const [hasError, setHasError] = React.useState(false);
-  const primaryImg = product.images && product.images.length > 0
+  const rawImg = product.images && product.images.length > 0
     ? (product.images.find(img => img.isPrimary)?.url || product.images[0]?.url || '')
     : '';
+  const primaryImg = optimizeCloudinaryUrl(rawImg, 128);
 
   const showImage = Boolean(primaryImg && !hasError);
 

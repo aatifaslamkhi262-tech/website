@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Product } from '@/lib/types';
+import { optimizeCloudinaryUrl } from '@/lib/api';
 import { AlertTriangle, PhoneCall, X } from 'lucide-react';
 
 interface StockLimitModalProps {
@@ -30,9 +31,10 @@ export const StockLimitModal: React.FC<StockLimitModalProps> = ({ stockInfo, onC
     window.open(`https://wa.me/923320329000?text=${encodeURIComponent(msg)}`, '_blank');
   };
 
-  const primaryImg = product.images && product.images.length > 0
+  const rawImg = product.images && product.images.length > 0
     ? (product.images.find(img => img.isPrimary)?.url || product.images[0]?.url || '')
     : '';
+  const primaryImg = optimizeCloudinaryUrl(rawImg, 128);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in duration-200">

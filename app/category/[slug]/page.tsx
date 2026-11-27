@@ -1,7 +1,8 @@
 import React from 'react';
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { fetchProducts, fetchCategories, getProductSlug } from '@/lib/api';
+import { getServerProducts, getServerCategories } from '@/lib/serverCatalog';
+import { getProductSlug } from '@/lib/productUtils';
 import { CATEGORY_CONFIGS, CategorySeoConfig } from '@/lib/categoryData';
 import CategoryClientPage from './CategoryClientPage';
 
@@ -44,7 +45,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       type: 'website',
       images: [
         {
-          url: 'https://www.pgsgameshop.online/logo2.png',
+          url: 'https://www.pgsgameshop.online/og-image.jpg',
           width: 1200,
           height: 630,
           alt: config.heading,
@@ -55,7 +56,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       card: 'summary_large_image',
       title: config.metaTitle,
       description: config.metaDesc,
-      images: ['https://www.pgsgameshop.online/logo2.png'],
+      images: ['https://www.pgsgameshop.online/og-image.jpg'],
     },
   };
 }
@@ -68,7 +69,7 @@ export default async function CategoryPage({ params }: Props) {
 
   // Dynamic fallback for any category in database if not explicitly pre-configured
   if (!config) {
-    const allCategories = await fetchCategories();
+    const allCategories = await getServerCategories();
     const matched = allCategories.find(
       c => c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') === slug || c._id === slug
     );
@@ -93,7 +94,7 @@ export default async function CategoryPage({ params }: Props) {
   }
 
   // Fetch category products server-side
-  const res = await fetchProducts({ category: config.id, limit: 48, sortBy: 'latest' });
+  const res = await getServerProducts({ category: config.id, limit: 48, sortBy: 'latest' });
   const products = (res.success && res.data) ? res.data : [];
 
   const canonicalUrl = `https://www.pgsgameshop.online/category/${slug}`;

@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Metadata } from 'next';
-import { fetchCategories, fetchProducts, getProductSlug } from '@/lib/api';
+import { getServerCategories, getServerProducts } from '@/lib/serverCatalog';
+import { getProductSlug } from '@/lib/productUtils';
 import { Product } from '@/lib/types';
 import HomeClientPage from './HomeClientPage';
 
@@ -16,8 +17,8 @@ export const metadata: Metadata = {
 
 export default async function StorefrontHomePage() {
   const [categories, featuredRes] = await Promise.all([
-    fetchCategories(),
-    fetchProducts({ page: 1, limit: 120, sortBy: 'latest' }),
+    getServerCategories(),
+    getServerProducts({ page: 1, limit: 120, sortBy: 'latest' }),
   ]);
 
   let allLoaded: Product[] = [];
@@ -52,6 +53,22 @@ export default async function StorefrontHomePage() {
 
   return (
     <>
+      <link
+        rel="preload"
+        as="image"
+        href="/images/hero1-mobile.webp"
+        type="image/webp"
+        media="(max-width: 640px)"
+        fetchPriority="high"
+      />
+      <link
+        rel="preload"
+        as="image"
+        href="/images/hero1.webp"
+        type="image/webp"
+        media="(min-width: 641px)"
+        fetchPriority="high"
+      />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd) }}

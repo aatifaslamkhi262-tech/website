@@ -41,6 +41,13 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ isOpen, onClose, o
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{ name?: boolean; phone?: boolean; address?: boolean }>({});
+  const idempotencyKeyRef = React.useRef<string>('');
+
+  const cartSignature = cart.map(i => `${i.product._id}:${i.quantity}`).join('|');
+
+  React.useEffect(() => {
+    idempotencyKeyRef.current = `chk_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+  }, [isOpen, cartSignature]);
 
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -88,8 +95,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ isOpen, onClose, o
     };
 
     try {
-      const res = await submitCheckout(payload);
+      const res = await submitCheckout(payload, idempotencyKeyRef.current);
       if (res.success && res.data) {
+        idempotencyKeyRef.current = `chk_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
         clearCart();
         onSuccess(res.data);
       } else {

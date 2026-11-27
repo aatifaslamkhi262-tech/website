@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Search, ShoppingBag, Gamepad2, Phone, X, Check, ArrowRight, Sparkles, Loader2 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
-import { fetchProducts, getProductEffectivePrice, getProductSlug, warmCatalogCache, isCatalogCacheWarm } from '@/lib/api';
+import { fetchProducts, getProductEffectivePrice, getProductSlug, warmCatalogCache, isCatalogCacheWarm, optimizeCloudinaryUrl } from '@/lib/api';
 import { Product } from '@/lib/types';
 import { tokenize } from '@/lib/smartSearch';
 
@@ -106,15 +106,7 @@ function formatPKR(val: number): string {
 }
 
 function getOptimizedThumbUrl(rawUrl: string): string {
-  if (!rawUrl) return '';
-  if (
-    rawUrl.includes('res.cloudinary.com') &&
-    rawUrl.includes('/upload/') &&
-    !rawUrl.includes('/upload/f_auto')
-  ) {
-    return rawUrl.replace('/upload/', '/upload/f_auto,q_auto:good,w_96/');
-  }
-  return rawUrl;
+  return optimizeCloudinaryUrl(rawUrl, 96);
 }
 
 function highlightMatchText(text: string, query: string) {
@@ -163,16 +155,21 @@ export const Header: React.FC<HeaderProps> = ({ searchQuery = '', onSearchChange
 
   // Pre-warm catalog cache on idle after Header mounts so first mobile search is 0ms instant
   useEffect(() => {
-    const scheduleIdle =
-      (window as any).requestIdleCallback || ((cb: () => void) => setTimeout(cb, 250));
-    const handle = scheduleIdle(() => {
+    const win = window as any;
+    if (typeof win.requestIdleCallback === 'function') {
+      const idleId = win.requestIdleCallback(() => {
+        warmCatalogCache();
+      });
+      return () => {
+        if (typeof win.cancelIdleCallback === 'function') {
+          win.cancelIdleCallback(idleId);
+        }
+      };
+    }
+    const timeoutId = window.setTimeout(() => {
       warmCatalogCache();
-    });
-    return () => {
-      if ((window as any).cancelIdleCallback && typeof handle === 'number') {
-        (window as any).cancelIdleCallback(handle);
-      }
-    };
+    }, 250);
+    return () => window.clearTimeout(timeoutId);
   }, []);
 
   // Close dropdown on route change
@@ -454,11 +451,10 @@ export const Header: React.FC<HeaderProps> = ({ searchQuery = '', onSearchChange
           {/* Brand Logo */}
           <Link href="/" className="flex items-center gap-2 shrink-0 group">
             <Image
-              src="/logo.png"
+              src="/logo.webp"
               alt="PGS Game Shop Karachi"
               width={56}
               height={56}
-              priority
               className="h-10 sm:h-14 w-auto object-contain transition-transform group-hover:scale-105 duration-200"
             />
             <div className="hidden xs:flex flex-col">

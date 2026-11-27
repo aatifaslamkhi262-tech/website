@@ -13,7 +13,7 @@ import { CheckoutModal } from '@/components/CheckoutModal';
 import { OrderSuccessModal } from '@/components/OrderSuccessModal';
 import { Product, CheckoutResponseData } from '@/lib/types';
 import { useCart } from '@/context/CartContext';
-import { getProductEffectivePrice, isPriceOnCall, getProductSlug } from '@/lib/api';
+import { getProductEffectivePrice, isPriceOnCall, getProductSlug, optimizeCloudinaryUrl } from '@/lib/api';
 import {
   ShoppingBag, PhoneCall, ShieldCheck, Truck, Store, ArrowLeft,
   Share2, Check, Sparkles, Plus, Minus, Gamepad2, Award,
@@ -59,6 +59,10 @@ export default function ProductDetailClientPage({
   // Touch swipe support for mobile gallery
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
 
+  const images = activeProduct.images && activeProduct.images.length > 0
+    ? activeProduct.images.map(img => img.url).filter(Boolean)
+    : [];
+
   // Sync activeProduct when initialProduct prop changes
   useEffect(() => {
     setActiveProduct(initialProduct);
@@ -84,7 +88,7 @@ export default function ProductDetailClientPage({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isLightboxOpen, selectedImgIndex]);
+  }, [isLightboxOpen, selectedImgIndex, images.length]);
 
   // Sibling condition variants finder (e.g. New vs Used for same base item)
   const getBaseName = (name: string) => {
@@ -120,10 +124,6 @@ export default function ProductDetailClientPage({
   const finalPrice = getProductEffectivePrice(activeProduct);
   const priceOnCall = isPriceOnCall(activeProduct);
 
-  const images = activeProduct.images && activeProduct.images.length > 0
-    ? activeProduct.images.map(img => img.url).filter(Boolean)
-    : [];
-
   const currentImage = images[selectedImgIndex] || images[0] || '';
 
   const formatPKR = (val: number) => {
@@ -153,7 +153,7 @@ export default function ProductDetailClientPage({
     const priceText = priceOnCall ? 'Price on Call' : formatPKR(finalPrice);
     const productUrl = typeof window !== 'undefined' && window.location.origin
       ? `${window.location.origin}/products/${getProductSlug(activeProduct)}`
-      : `https://pgsgameshop.online/products/${getProductSlug(activeProduct)}`;
+      : `https://www.pgsgameshop.online/products/${getProductSlug(activeProduct)}`;
 
     const msg = `Hi PGS Game Shop, I want to order this product:\n\n*${activeProduct.name}*${conditionStr}\nPrice: ${priceText}\nSKU: ${activeProduct.sku}\n\n${productUrl}`;
     window.open(`https://wa.me/923320329000?text=${encodeURIComponent(msg)}`, '_blank');
@@ -520,8 +520,9 @@ export default function ProductDetailClientPage({
                 {/* Primary Image Display */}
                 {currentImage ? (
                   <img
-                    src={currentImage}
+                    src={optimizeCloudinaryUrl(currentImage, 900)}
                     alt={activeProduct.name}
+                    fetchPriority="high"
                     onClick={() => setIsLightboxOpen(true)}
                     className="max-h-full max-w-full object-contain cursor-zoom-in transition-transform duration-300 group-hover:scale-102"
                   />
@@ -554,7 +555,7 @@ export default function ProductDetailClientPage({
                           : 'border-slate-200 hover:border-slate-300 opacity-70 hover:opacity-100'
                       }`}
                     >
-                      <img src={img} alt="" className="w-full h-full object-contain" />
+                      <img src={optimizeCloudinaryUrl(img, 160)} alt="" loading="lazy" decoding="async" className="w-full h-full object-contain" />
                     </button>
                   ))}
                 </div>
@@ -866,8 +867,10 @@ export default function ProductDetailClientPage({
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
             {currentImage && (
               <img
-                src={currentImage}
+                src={optimizeCloudinaryUrl(currentImage, 128)}
                 alt=""
+                loading="lazy"
+                decoding="async"
                 className="w-10 h-10 rounded-lg object-contain bg-slate-50 border border-slate-200 shrink-0 p-0.5"
               />
             )}
@@ -943,7 +946,7 @@ export default function ProductDetailClientPage({
             )}
 
             <img
-              src={currentImage}
+              src={optimizeCloudinaryUrl(currentImage, 1600)}
               alt=""
               className="max-h-[75vh] max-w-full object-contain drop-shadow-2xl"
             />
@@ -971,7 +974,7 @@ export default function ProductDetailClientPage({
                     selectedImgIndex === idx ? 'border-[#0070D1] ring-2 ring-[#0070D1]' : 'border-white/20 opacity-60'
                   }`}
                 >
-                  <img src={img} alt="" className="w-full h-full object-contain" />
+                  <img src={optimizeCloudinaryUrl(img, 160)} alt="" loading="lazy" decoding="async" className="w-full h-full object-contain" />
                 </button>
               ))}
             </div>

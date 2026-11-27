@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { MobileBottomNav } from '@/components/MobileBottomNav';
@@ -27,6 +28,7 @@ const MAJOR_CITIES = [
 ];
 
 export default function CheckoutPage() {
+  const router = useRouter();
   const { cart, subtotal, shippingCharges, grandTotal, clearCart } = useCart();
 
   const [customerName, setCustomerName] = useState('');
@@ -41,6 +43,13 @@ export default function CheckoutPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{ name?: boolean; phone?: boolean; address?: boolean }>({});
   const [orderSuccessData, setOrderSuccessData] = useState<CheckoutResponseData | null>(null);
+  const idempotencyKeyRef = useRef<string>('');
+
+  const cartSignature = cart.map(i => `${i.product._id}:${i.quantity}`).join('|');
+
+  useEffect(() => {
+    idempotencyKeyRef.current = `chk_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+  }, [cartSignature]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -83,8 +92,9 @@ export default function CheckoutPage() {
     };
 
     try {
-      const res = await submitCheckout(payload);
+      const res = await submitCheckout(payload, idempotencyKeyRef.current);
       if (res.success && res.data) {
+        idempotencyKeyRef.current = `chk_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
         clearCart();
         setOrderSuccessData(res.data);
       } else {
@@ -430,7 +440,7 @@ export default function CheckoutPage() {
         orderData={orderSuccessData}
         onClose={() => {
           setOrderSuccessData(null);
-          window.location.href = '/';
+          router.push('/');
         }}
       />
 

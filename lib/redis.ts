@@ -1,95 +1,113 @@
-const REDIS_URL = process.env.UPSTASH_REDIS_REST_URL || 'https://aware-mink-296095.upstash.io';
-const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || 'gQAAAAAABISfAAIgcDFhMzAxMWY0ZWY3YWY0NjA1YjJkMTk4MGMwM2Y0YmJhMg';
+import https from 'node:https';
+import http from 'node:http';
 
 /**
- * Direct Ultra-Fast Upstash Redis REST Client (sub-10ms response)
- * Uses HTTP POST body payload to prevent URL length / HTTP/2 frameError limits on large JSON catalogs.
+ * Server-only Upstash Redis REST Client using Node native https/http.
+ *
+ * Why native https instead of global fetch():
+ * 1. Never gets cached/poisoned by Next.js Data Cache (GET/SET/DEL always hit Upstash live).
+ * 2. Never triggers Next.js DYNAMIC_SERVER_USAGE bailout on ISR pages (`export const revalidate = 600`).
+ * 3. Strictly server-only — zero Upstash credentials in browser bundles.
  */
-export async function redisGet<T = any>(key: string): Promise<T | null> {
+
+const REDIS_TIMEOUT_MS = 2500;
+
+function getRedisConfig(): { url: URL; token: string } | null {
+  if (typeof window !== 'undefined') {
+    throw new Error('lib/redis.ts must only be used on the server');
+  }
+  const rawUrl = process.env.UPSTASH_REDIS_REST_URL?.trim();
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+  if (!rawUrl || !token) return null;
   try {
-    const fetchCachingOptions: RequestInit =
-      typeof window !== 'undefined'
-        ? { cache: 'no-store' }
-        : { next: { revalidate: 600 } };
+    return { url: new URL(rawUrl), token };
+  } catch {
+    return null;
+  }
+}
 
-    const res = await fetch(REDIS_URL, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${REDIS_TOKEN}`,
-        'Content-Type': 'application/json',
+function postRedisCommand(command: unknown[]): Promise<{ result?: unknown } | null> {
+  const cfg = getRedisConfig();
+  if (!cfg) return Promise.resolve(null);
+
+  const body = JSON.stringify(command);
+  const client = cfg.url.protocol === 'http:' ? http : https;
+
+  return new Promise(resolve => {
+    const req = client.request(
+      cfg.url,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${cfg.token}`,
+          'Content-Type': 'application/json',
+          'Content-Length': Buffer.byteLength(body),
+        },
+        timeout: REDIS_TIMEOUT_MS,
       },
-      body: JSON.stringify(['GET', key]),
-      ...fetchCachingOptions,
-    });
+      res => {
+        if (!res.statusCode || res.statusCode < 200 || res.statusCode >= 300) {
+          res.resume();
+          resolve(null);
+          return;
+        }
+        const chunks: Buffer[] = [];
+        res.on('data', chunk => chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)));
+        res.on('end', () => {
+          try {
+            const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+            resolve(parsed);
+          } catch {
+            resolve(null);
+          }
+        });
+        res.on('error', () => resolve(null));
+      }
+    );
 
-    if (!res.ok) return null;
-    const json = await res.json();
+    req.on('timeout', () => {
+      req.destroy();
+      resolve(null);
+    });
+    req.on('error', () => resolve(null));
+    req.write(body);
+    req.end();
+  });
+}
+
+export async function redisGet<T = unknown>(key: string): Promise<T | null> {
+  try {
+    const json = await postRedisCommand(['GET', key]);
     if (!json || json.result === null || json.result === undefined) return null;
 
     if (typeof json.result === 'string') {
       try {
         return JSON.parse(json.result) as T;
-      } catch (e) {
+      } catch {
         return json.result as T;
       }
     }
     return json.result as T;
-  } catch (err) {
-    // Silent failover - fallback to memory cache seamlessly
+  } catch {
     return null;
   }
 }
 
-export async function redisSet(key: string, value: any, ttlSeconds: number = 45): Promise<boolean> {
+export async function redisSet(key: string, value: unknown, ttlSeconds: number = 900): Promise<boolean> {
   try {
     const valString = typeof value === 'string' ? value : JSON.stringify(value);
-    const fetchCachingOptions: RequestInit =
-      typeof window !== 'undefined'
-        ? { cache: 'no-store' }
-        : { next: { revalidate: 0 } };
-
-    // On Server ISR routes, avoid triggering Next.js static-to-dynamic error
-    const serverSafeOptions: RequestInit =
-      typeof window !== 'undefined'
-        ? fetchCachingOptions
-        : { next: { revalidate: 600 } };
-
-    const res = await fetch(REDIS_URL, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${REDIS_TOKEN}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(['SET', key, valString, 'EX', ttlSeconds]),
-      ...serverSafeOptions,
-    });
-
-    if (!res.ok) return false;
-    const json = await res.json();
-    return json.result === 'OK';
-  } catch (err) {
-    // Silent failover
+    const json = await postRedisCommand(['SET', key, valString, 'EX', ttlSeconds]);
+    return json?.result === 'OK';
+  } catch {
     return false;
   }
 }
 
 export async function redisDel(key: string): Promise<boolean> {
   try {
-    const res = await fetch(REDIS_URL, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${REDIS_TOKEN}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(['DEL', key]),
-      ...(typeof window !== 'undefined' ? { cache: 'no-store' } : { next: { revalidate: 0 } }),
-    });
-
-    if (!res.ok) return false;
-    const json = await res.json();
-    return typeof json.result === 'number' && json.result > 0;
-  } catch (err) {
-    // Silent failover
+    const json = await postRedisCommand(['DEL', key]);
+    return typeof json?.result === 'number' && json.result > 0;
+  } catch {
     return false;
   }
 }
